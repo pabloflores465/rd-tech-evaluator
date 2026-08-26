@@ -1,0 +1,388 @@
+@baseUrl = http://localhost:8080
+@json = application/json
+
+###
+# R&D Tech Evaluator request collection
+#
+# Start the API before running these requests:
+#   ./mvnw spring-boot:run
+#
+# The dev profile loads six sample technologies with IDs 1 through 6.
+# Requests that create IDs 7 and 8 can be run more than once because the
+# in-memory repository replaces an existing entry with the same ID.
+
+###############################################################################
+# Use case 1: check that the application is running
+###############################################################################
+
+### Get the application name and version
+# Expected: 200 OK with name and version 1.0.0.
+# @name getApplicationInfo
+GET {{baseUrl}}/api/info
+Accept: {{json}}
+
+### List the six technologies loaded at startup
+# Expected: 200 OK with a list ordered by name.
+# @name listSampleTechnologies
+GET {{baseUrl}}/api/technologies
+Accept: {{json}}
+
+###############################################################################
+# Use case 2: inspect one of the sample technologies
+###############################################################################
+
+### Find Apache Kafka by its sample ID
+# Expected: 200 OK. Apache Kafka has ID 4 and is not production ready.
+# @name findKafka
+GET {{baseUrl}}/api/technologies/4
+Accept: {{json}}
+
+### Ask for an ID that does not exist
+# Expected: 404 Not Found with the standard error response.
+# @name technologyNotFound
+GET {{baseUrl}}/api/technologies/999
+Accept: {{json}}
+
+###############################################################################
+# Use case 3: create and read an internal technology
+###############################################################################
+
+### Create a valid internal technology
+# Expected: 201 Created. teamOwner is required for this endpoint.
+# @name createInternalTechnology
+POST {{baseUrl}}/api/technologies/internal
+Content-Type: {{json}}
+Accept: {{json}}
+
+{
+  "id": 7,
+  "name": "Feature Flags",
+  "description": "Small internal service for controlled feature rollouts",
+  "type": "TOOL",
+  "status": "EVALUATING",
+  "evaluationCost": 12.5,
+  "teamOwner": "Platform"
+}
+
+### Confirm that the internal technology was stored
+# Run the previous request first. Expected: 200 OK with ID 7.
+# @name findCreatedInternalTechnology
+GET {{baseUrl}}/api/technologies/7
+Accept: {{json}}
+
+###############################################################################
+# Use case 4: create and read an external technology
+###############################################################################
+
+### Create a valid external technology
+# Expected: 201 Created. vendor and licenseType are required here.
+# @name createExternalTechnology
+POST {{baseUrl}}/api/technologies/external
+Content-Type: {{json}}
+Accept: {{json}}
+
+{
+  "id": 8,
+  "name": "JUnit",
+  "description": "Testing framework used by the evaluation suite",
+  "type": "FRAMEWORK",
+  "status": "ADOPTED",
+  "evaluationCost": 10,
+  "vendor": "JUnit Team",
+  "licenseType": "EPL 2.0"
+}
+
+### Confirm that the external technology was stored
+# Run the previous request first. Expected: 200 OK and productionReady true.
+# @name findCreatedExternalTechnology
+GET {{baseUrl}}/api/technologies/8
+Accept: {{json}}
+
+###############################################################################
+# Use case 5: read summaries and the evaluation report
+###############################################################################
+
+### Get the polymorphic summaries
+# Expected: 200 OK. Internal and external technologies use different formats.
+# @name getTechnologySummaries
+GET {{baseUrl}}/api/technologies/summary
+Accept: {{json}}
+
+### Get the combined evaluation report
+# Expected: 200 OK with totals for cost, production readiness, and discarded items.
+# @name getEvaluationReport
+GET {{baseUrl}}/api/technologies/report
+Accept: {{json}}
+
+###############################################################################
+# Use case 6: apply every valid filter strategy
+###############################################################################
+
+### Filter by an adopted status
+# Expected: 200 OK with technologies whose status is ADOPTED.
+# @name filterByStatus
+GET {{baseUrl}}/api/technologies/filter?strategy=status&value=ADOPTED
+Accept: {{json}}
+
+### Filter by minimum evaluation cost
+# Expected: 200 OK with technologies whose cost is at least 40.
+# @name filterByMinimumCost
+GET {{baseUrl}}/api/technologies/filter?strategy=cost&value=40
+Accept: {{json}}
+
+### Filter by technology type
+# Expected: 200 OK with technologies whose type is LIBRARY.
+# @name filterByType
+GET {{baseUrl}}/api/technologies/filter?strategy=type&value=LIBRARY
+Accept: {{json}}
+
+### Use lowercase values to confirm case-insensitive parsing
+# Expected: 200 OK. Strategy names and enum values are normalized.
+# @name filterWithLowercaseValues
+GET {{baseUrl}}/api/technologies/filter?strategy=status&value=evaluating
+Accept: {{json}}
+
+###############################################################################
+# Invalid request 1: Bean Validation failures
+###############################################################################
+
+### Reject a request without an ID
+# Expected: 400 Bad Request with "id: id is required".
+# @name rejectMissingId
+POST {{baseUrl}}/api/technologies/internal
+Content-Type: {{json}}
+Accept: {{json}}
+
+{
+  "name": "Missing ID",
+  "type": "TOOL",
+  "status": "EVALUATING",
+  "evaluationCost": 5,
+  "teamOwner": "Platform"
+}
+
+### Reject a blank name
+# Expected: 400 Bad Request with a name validation message.
+# @name rejectBlankName
+POST {{baseUrl}}/api/technologies/internal
+Content-Type: {{json}}
+Accept: {{json}}
+
+{
+  "id": 20,
+  "name": "   ",
+  "type": "TOOL",
+  "status": "EVALUATING",
+  "evaluationCost": 5,
+  "teamOwner": "Platform"
+}
+
+### Reject a missing technology type
+# Expected: 400 Bad Request with "type: type is required".
+# @name rejectMissingType
+POST {{baseUrl}}/api/technologies/internal
+Content-Type: {{json}}
+Accept: {{json}}
+
+{
+  "id": 21,
+  "name": "No Type",
+  "status": "EVALUATING",
+  "evaluationCost": 5,
+  "teamOwner": "Platform"
+}
+
+### Reject a missing status
+# Expected: 400 Bad Request with "status: status is required".
+# @name rejectMissingStatus
+POST {{baseUrl}}/api/technologies/internal
+Content-Type: {{json}}
+Accept: {{json}}
+
+{
+  "id": 22,
+  "name": "No Status",
+  "type": "TOOL",
+  "evaluationCost": 5,
+  "teamOwner": "Platform"
+}
+
+### Reject a missing evaluation cost
+# Expected: 400 Bad Request with an evaluationCost validation message.
+# @name rejectMissingCost
+POST {{baseUrl}}/api/technologies/internal
+Content-Type: {{json}}
+Accept: {{json}}
+
+{
+  "id": 23,
+  "name": "No Cost",
+  "type": "TOOL",
+  "status": "EVALUATING",
+  "teamOwner": "Platform"
+}
+
+### Reject a negative evaluation cost
+# Expected: 400 Bad Request because evaluationCost must be zero or greater.
+# @name rejectNegativeCost
+POST {{baseUrl}}/api/technologies/internal
+Content-Type: {{json}}
+Accept: {{json}}
+
+{
+  "id": 24,
+  "name": "Negative Cost",
+  "type": "TOOL",
+  "status": "EVALUATING",
+  "evaluationCost": -1,
+  "teamOwner": "Platform"
+}
+
+###############################################################################
+# Invalid request 2: subtype-specific business rules
+###############################################################################
+
+### Reject an internal technology without teamOwner
+# Expected: 400 Bad Request from the controller's business validation.
+# @name rejectMissingTeamOwner
+POST {{baseUrl}}/api/technologies/internal
+Content-Type: {{json}}
+Accept: {{json}}
+
+{
+  "id": 25,
+  "name": "Ownerless Internal Tool",
+  "type": "TOOL",
+  "status": "EVALUATING",
+  "evaluationCost": 5
+}
+
+### Reject an external technology without vendor
+# Expected: 400 Bad Request because vendor is required for external technology.
+# @name rejectMissingVendor
+POST {{baseUrl}}/api/technologies/external
+Content-Type: {{json}}
+Accept: {{json}}
+
+{
+  "id": 26,
+  "name": "Unknown Vendor Library",
+  "type": "LIBRARY",
+  "status": "EVALUATING",
+  "evaluationCost": 8,
+  "licenseType": "MIT"
+}
+
+### Reject an external technology without licenseType
+# Expected: 400 Bad Request because licenseType is required.
+# @name rejectMissingLicenseType
+POST {{baseUrl}}/api/technologies/external
+Content-Type: {{json}}
+Accept: {{json}}
+
+{
+  "id": 27,
+  "name": "Unlicensed Library",
+  "type": "LIBRARY",
+  "status": "EVALUATING",
+  "evaluationCost": 8,
+  "vendor": "Example Vendor"
+}
+
+###############################################################################
+# Invalid request 3: malformed JSON and invalid enum values
+###############################################################################
+
+### Reject an unknown technology type
+# Expected: 400 Bad Request because DATABASE is not a TechType value.
+# @name rejectUnknownType
+POST {{baseUrl}}/api/technologies/internal
+Content-Type: {{json}}
+Accept: {{json}}
+
+{
+  "id": 28,
+  "name": "Unknown Type",
+  "type": "DATABASE",
+  "status": "EVALUATING",
+  "evaluationCost": 5,
+  "teamOwner": "Platform"
+}
+
+### Reject an unknown technology status
+# Expected: 400 Bad Request because APPROVED is not a TechStatus value.
+# @name rejectUnknownStatus
+POST {{baseUrl}}/api/technologies/internal
+Content-Type: {{json}}
+Accept: {{json}}
+
+{
+  "id": 29,
+  "name": "Unknown Status",
+  "type": "TOOL",
+  "status": "APPROVED",
+  "evaluationCost": 5,
+  "teamOwner": "Platform"
+}
+
+### Reject malformed JSON
+# Expected: 400 Bad Request because the comma after the name is missing.
+# @name rejectMalformedJson
+POST {{baseUrl}}/api/technologies/internal
+Content-Type: {{json}}
+Accept: {{json}}
+
+{
+  "id": 30,
+  "name": "Broken JSON"
+  "type": "TOOL",
+  "status": "EVALUATING",
+  "evaluationCost": 5,
+  "teamOwner": "Platform"
+}
+
+###############################################################################
+# Invalid request 4: bad filter parameters
+###############################################################################
+
+### Reject an unknown strategy
+# Expected: 400 Bad Request explaining that status, cost, or type must be used.
+# @name rejectUnknownStrategy
+GET {{baseUrl}}/api/technologies/filter?strategy=vendor&value=Apache
+Accept: {{json}}
+
+### Reject an invalid status filter value
+# Expected: 400 Bad Request because APPROVED is not a valid status.
+# @name rejectInvalidStatusFilter
+GET {{baseUrl}}/api/technologies/filter?strategy=status&value=APPROVED
+Accept: {{json}}
+
+### Reject an invalid type filter value
+# Expected: 400 Bad Request because DATABASE is not a valid type.
+# @name rejectInvalidTypeFilter
+GET {{baseUrl}}/api/technologies/filter?strategy=type&value=DATABASE
+Accept: {{json}}
+
+### Reject a nonnumeric cost filter value
+# Expected: 400 Bad Request because "expensive" cannot be parsed as a number.
+# @name rejectNonnumericCostFilter
+GET {{baseUrl}}/api/technologies/filter?strategy=cost&value=expensive
+Accept: {{json}}
+
+### Reject a negative cost filter
+# Expected: 400 Bad Request because the minimum cost cannot be negative.
+# @name rejectNegativeCostFilter
+GET {{baseUrl}}/api/technologies/filter?strategy=cost&value=-1
+Accept: {{json}}
+
+### Reject a missing strategy parameter
+# Expected: 400 Bad Request because strategy is required.
+# @name rejectMissingStrategy
+GET {{baseUrl}}/api/technologies/filter?value=ADOPTED
+Accept: {{json}}
+
+### Reject a missing value parameter
+# Expected: 400 Bad Request because value is required.
+# @name rejectMissingFilterValue
+GET {{baseUrl}}/api/technologies/filter?strategy=status
+Accept: {{json}}
