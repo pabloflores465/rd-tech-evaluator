@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: rd-tech-evaluator
+  profiles:
+    active: dev
+
+app:
+  name: "R&D Tech Evaluator"
+  version: "1.0.0"
+  max-technologies: 100
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+server:
+  port: 8080
+logging:
+  level:
+    root: DEBUG
+customs:
+  exceptions:
+    exception-message: "The technology request could not be completed"
