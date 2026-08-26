@@ -2,8 +2,6 @@ package com.bytesw.tyu.techevaluator.domain;
 
 import com.bytesw.tyu.techevaluator.exception.CustomException;
 
-import java.util.Objects;
-
 public abstract class Technology implements Evaluable {
     private final Long id;
     private final String name;
@@ -67,12 +65,15 @@ public abstract class Technology implements Evaluable {
     }
 
     public void setStatus(TechStatus status) {
-        this.status = Objects.requireNonNull(status, "status cannot be null");
+        this.status = requireValue(status, "status");
     }
 
     public double getEvaluationCost() {
         return evaluationCost;
     }
+
+    @Override
+    public abstract String getSummary();
 
     @Override
     public boolean isProductionReady() {

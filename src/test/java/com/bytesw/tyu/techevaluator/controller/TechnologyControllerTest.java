@@ -54,6 +54,26 @@ class TechnologyControllerTest {
     }
 
     @Test
+    void rejectsAnUnknownFilterWithTheConfiguredMessage() throws Exception {
+        mockMvc.perform(get("/api/technologies/filter")
+                        .param("strategy", "owner")
+                        .param("value", "Platform"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").value(
+                        "The technology request could not be completed: "
+                                + "Unknown filter strategy. Use status, cost, or type"));
+    }
+
+    @Test
+    void rejectsAMissingFilterValueAsBadRequest() throws Exception {
+        mockMvc.perform(get("/api/technologies/filter")
+                        .param("strategy", "status"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Bad Request"));
+    }
+
+    @Test
     void createsAnExternalTechnology() throws Exception {
         String request = """
                 {

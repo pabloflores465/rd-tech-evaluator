@@ -162,7 +162,7 @@ Only official sources were used for the implementation decisions below.
 
 ## Tests
 
-The suite has 21 tests covering:
+The suite has 23 tests covering:
 
 - domain construction and custom validation;
 - all three filter strategies;
